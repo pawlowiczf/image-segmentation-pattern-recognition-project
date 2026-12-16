@@ -1,0 +1,6 @@
+kagglehub
+numpy
+pillow
+matplotlib
+scikit - learn
+ipykernel
