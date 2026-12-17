@@ -79,7 +79,143 @@ layout: section
 
 ---
 
-# Metody klasyczne
+# Metoda podstawowa: GrabCut
+
+<div class="grid grid-cols-[1fr_1.5fr] gap-6 items-center">
+<div>
+
+GrabCut opisuje kolory zwierzęcia i kolory tła, a potem tnie obraz tam, gdzie **sąsiednie piksele się różnią**.
+
+Musi od czegoś zacząć. Nie znamy położenia zwierzęcia, więc zakładamy:
+
+- **brzeg zdjęcia** (5%) to na pewno tło
+- **reszta** to być może zwierzę
+
+Taki start nic nie mówi o tym, gdzie jest zwierzę. U kota na dole do maski trafiła **kanapa**.
+
+</div>
+<img src="/img/classical-basic.png" class="w-full" />
+</div>
+
+---
+
+# Metoda ulepszona: lepszy start
+
+<img src="/img/classical-steps.png" class="w-full my-4" />
+
+1. Zmniejszamy zdjęcie do 320 px
+2. Dzielimy je na ok. 300 **superpikseli**, czyli małych obszarów o podobnym kolorze
+3. Klasyfikator (drzewa decyzyjne) ocenia, **czy dany superpiksel to zwierzę**
+4. Pewne miejsca są ustalone (białe i czarne), o **szarych decyduje GrabCut**
+5. Usuwamy małe składowe, wypełniamy dziury i wracamy do oryginalnego rozmiaru
+
+<div class="text-sm mt-3">
+
+Klasyfikator uczy się na zbiorze treningowym. Przy predykcji nie używamy masek wzorcowych ani sieci neuronowych.
+
+</div>
+
+---
+
+# Co wie klasyfikator?
+
+Superpiksel opisuje 39 liczb. **AUC**: jak dobrze odróżniają zwierzę od tła (0,5 zgadywanie, 1 ideał).
+
+| Grupa cech | Co opisuje | AUC tylko z tej grupy |
+|---|---|---|
+| **Kontrast** | różnica koloru względem brzegu, środka i sąsiadów | **0,89** |
+| **Położenie** | miejsce w kadrze, odległość od środka | 0,84 |
+| **Kolor** | średnia i rozrzut w przestrzeni Lab | 0,79 |
+| **Tekstura** | wzorce LBP i siła krawędzi | 0,79 |
+| **Kontekst** | kolory i proporcje całego zdjęcia | 0,57 |
+| **Wszystkie razem** | 39 cech | **0,96** |
+
+<div class="text-sm mt-2">
+
+Wszystkie grupy razem są lepsze niż każda osobno. AUC na zbiorze walidacyjnym, uczenie na 1500 zdjęciach.
+
+</div>
+
+---
+
+# Wyniki na zbiorze testowym
+
+Średnia po 3669 zdjęciach. Parametry wybrane wcześniej na zbiorze walidacyjnym.
+
+| Metoda | IoU | Dice |
+|---|---|---|
+| Podstawowa: GrabCut od prostokąta | 0,679 | 0,766 |
+| Sam klasyfikator | 0,777 | 0,858 |
+| Klasyfikator + GrabCut | 0,820 | 0,881 |
+| **Ulepszona: klasyfikator + GrabCut + czyszczenie** | **0,823** | **0,883** |
+
+<div class="mt-4">
+
+- Najwięcej daje **dobry punkt startowy**, czyszczenie maski zmienia niewiele
+- Metoda ulepszona wygrywa na **75% zdjęć**, ale nie na wszystkich
+- Zdjęć z IoU poniżej 0,5 jest **10% zamiast 24%**
+
+</div>
+
+---
+
+# Metoda podstawowa i ulepszona: przykłady
+
+<div class="grid grid-cols-[1fr_2fr] gap-6 items-center">
+<div>
+
+- **Kot bengalski**: kanapa znika z maski
+- **Spaniel**: obie metody radzą sobie dobrze, zostaje kawałek tła nad grzbietem
+- **Samojed**: pies wypełnia kadr, więc brzeg zdjęcia **nie jest tłem**. Lepszy start pomaga, ale tylko częściowo
+
+<div class="text-sm mt-4">
+
+<span style="color:#dc322f">■</span> tło wzięte za zwierzę<br>
+<span style="color:#268bd2">■</span> pominięty fragment zwierzęcia
+
+</div>
+
+</div>
+<img src="/img/classical-examples.png" class="w-full" />
+</div>
+
+---
+
+# Błędy: za duża maska
+
+<img src="/img/classical-over.png" class="h-80 mx-auto" />
+
+<div class="grid grid-cols-2 gap-6 mt-3 text-base">
+<div>
+
+**Samojed:** klasyfikator uznał kawałek ziemi za pewne zwierzę. GrabCut **nie może tego cofnąć**, a do tego uczy się koloru ziemi.
+
+</div>
+<div>
+
+**Chin japoński:** człowiek też jest w środku i odcina się od tła. Metoda **nie wie, jak wygląda pies**.
+
+</div>
+</div>
+
+---
+
+# Błędy: za mała maska
+
+<img src="/img/classical-under.png" class="h-80 mx-auto" />
+
+<div class="grid grid-cols-2 gap-6 mt-3 text-base">
+<div>
+
+**Beagle:** głowa jest znaleziona, ale biało-czarny tułów ma **inne kolory** i trafia do tła.
+
+</div>
+<div>
+
+**Basset:** czarne uszy na czarnym tle. Nie ma **ani różnicy koloru, ani krawędzi**, wzdłuż której można ciąć.
+
+</div>
+</div>
 
 ---
 layout: section
@@ -322,6 +458,25 @@ layout: section
 
 ---
 
+# Porównanie końcowe na zbiorze testowym
+
+| Metoda | IoU | Dice | Zdjęcia z IoU < 0,5 |
+|---|---|---|---|
+| Klasyczna podstawowa | 0,679 | 0,766 | 23,6% |
+| Klasyczna ulepszona | 0,823 | 0,883 | 10,1% |
+| Sieć | 0,950 | 0,969 | 1,7% |
+| **Hybrydowa** (sieć + postprocessing) | **0,953** | **0,970** | 1,8% |
+
+<div class="mt-4">
+
+- **Sieć** wyraźnie wygrywa z metodami klasycznymi
+- **Postprocessing** poprawia średnią tylko o 0,003
+- **Metoda klasyczna** najwięcej zyskuje nad siecią na **sfinksach**, których sieć czasem prawie nie wykrywa
+
+</div>
+
+---
+
 # Wnioski
 
 - **Lekka, gotowa sieć rozwiązuje większość problemu**, bez żadnego uczenia na naszym zbiorze
@@ -331,6 +486,6 @@ layout: section
 
 <br>
 
-**Dalej:** uruchomienie wybranych wariantów na zbiorze testowym i porównanie ich z metodami klasycznymi.
+**Dalej:** douczenie sieci na naszym zbiorze.
 
-<div class="text-xs opacity-60 mt-4">Wszystkie dotychczasowe obserwacje pochodzą ze zbioru walidacyjnego.</div>
+<div class="text-xs opacity-60 mt-4">Przykłady działania sieci i postprocessingu pochodzą ze zbioru walidacyjnego, wyniki liczbowe ze zbioru testowego.</div>
