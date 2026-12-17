@@ -73,3 +73,18 @@ def morphology(mask: np.ndarray, operation: str, size: int) -> np.ndarray:
     # and eats away pets that touch the image border.
     padded = np.pad(mask, size, mode="edge")
     return func(padded, structure=np.ones((size, size)))[size:-size, size:-size]
+
+
+def combined(mask: np.ndarray) -> np.ndarray:
+    """Apply the best setting of every method, as chosen on val in notebook 03.
+
+    Args:
+        mask: bool mask (H, W).
+
+    Returns:
+        bool mask (H, W).
+    """
+    mask = remove_small_components(mask, min_fraction=0.5)
+    mask = fill_holes(mask)
+    mask = morphology(mask, "closing", size=5)
+    return morphology(mask, "opening", size=11)
