@@ -20,7 +20,8 @@ Rozpoznawanie wzorców
 2. Metody klasyczne (laboratorium A)
 3. Gotowa sieć neuronowa (laboratorium B)
 4. Podejście hybrydowe (laboratorium B)
-5. Podsumowanie
+5. Fine-tuning (laboratorium B)
+6. Podsumowanie
 
 ---
 layout: section
@@ -442,7 +443,45 @@ Parametry dobraliśmy na **zbiorze walidacyjnym**, porównując IoU i Dice z mas
 layout: section
 ---
 
-# 5. Podsumowanie
+# 5. Fine-tuning
+
+---
+
+# Douczanie sieci na naszych danych
+
+Sieć już dużo umie, więc **nie uczymy jej od zera**. Wymieniamy ostatnią warstwę (21 klas → 2 klasy) i krótko uczymy całość dalej.
+
+<img src="/img/finetuning-curves.png" class="h-52 mx-auto my-2" />
+
+- **2944 zdjęcia** treningowe, 8 epok, losowe skalowanie, kadrowanie, odbicia i zmiany kolorów
+- Nowa warstwa uczy się **10 razy szybciej** niż wcześniej wyuczony szkielet
+- Piksele niejednoznaczne są **pomijane w funkcji straty**
+- Zapisujemy epokę z najlepszym IoU na zbiorze walidacyjnym (siódmą)
+
+---
+
+# Fine-tuning: przykłady
+
+<img src="/img/finetuning-examples.png" class="h-80 mx-auto" />
+
+<div class="grid grid-cols-2 gap-6 mt-3 text-base">
+<div>
+
+✅ **Pomaga:** gotowa sieć w ogóle nie zauważyła sfinksa. Po douczeniu maska jest prawie idealna.
+
+</div>
+<div>
+
+❌ **Szkodzi:** fragment człowieka zostaje uznany za zwierzę. Gotowa sieć nie popełniała tu tego błędu.
+
+</div>
+</div>
+
+---
+layout: section
+---
+
+# 6. Podsumowanie
 
 ---
 
@@ -464,14 +503,15 @@ layout: section
 |---|---|---|---|
 | Klasyczna podstawowa | 0,679 | 0,766 | 23,6% |
 | Klasyczna ulepszona | 0,823 | 0,883 | 10,1% |
-| Sieć | 0,950 | 0,969 | 1,7% |
-| **Hybrydowa** (sieć + postprocessing) | **0,953** | **0,970** | 1,8% |
+| Gotowa sieć | 0,950 | 0,969 | 1,7% |
+| Gotowa sieć + postprocessing | 0,953 | 0,970 | 1,8% |
+| Sieć po fine-tuningu | 0,966 | 0,980 | 0,5% |
+| **Sieć po fine-tuningu + postprocessing** | **0,968** | **0,981** | **0,5%** |
 
 <div class="mt-4">
 
-- **Sieć** wyraźnie wygrywa z metodami klasycznymi
-- **Postprocessing** poprawia średnią tylko o 0,003
-- **Metoda klasyczna** najwięcej zyskuje nad siecią na **sfinksach**, których sieć czasem prawie nie wykrywa
+- **Fine-tuning** daje najlepszy wynik i trzy razy rzadziej zawodzi całkowicie
+- **Postprocessing** poprawia średnią tylko o 0,001-0,003
 
 </div>
 
@@ -479,13 +519,11 @@ layout: section
 
 # Wnioski
 
-- **Lekka, gotowa sieć rozwiązuje większość problemu**, bez żadnego uczenia na naszym zbiorze
-- Jej typowe błędy to **zgubione detale** i **sporadyczne fałszywe detekcje**
-- Postprocessing daje **średnio niewielką poprawę**, ale na pojedynczych zdjęciach potrafi **mocno pomóc albo mocno zaszkodzić**
-- Największą poprawę daje **usuwanie małych składowych spójnych**
+- **Metody klasyczne** zależą od dobrego punktu startowego. Porównują kolory i tekstury, ale **nie wiedzą, czym jest zwierzę**
+- **Lekka, gotowa sieć rozwiązuje większość problemu**, ale czasem całkiem pomija zwierzę, np. sfinksa
+- **Postprocessing** daje średnio niewielką poprawę, ale na pojedynczych zdjęciach potrafi **mocno pomóc albo mocno zaszkodzić**
+- **Fine-tuning** daje najlepsze maski, ale wymaga masek wzorcowych i karty graficznej, a czasem **myli ludzi ze zwierzętami**
 
 <br>
 
-**Dalej:** douczenie sieci na naszym zbiorze.
-
-<div class="text-xs opacity-60 mt-4">Przykłady działania sieci i postprocessingu pochodzą ze zbioru walidacyjnego, wyniki liczbowe ze zbioru testowego.</div>
+<div class="text-xs opacity-60 mt-4">Wyniki w tabeli końcowej pochodzą ze zbioru testowego, parametry wybrano na zbiorze walidacyjnym.</div>
