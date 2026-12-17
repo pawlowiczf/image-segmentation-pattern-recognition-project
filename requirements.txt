@@ -1,6 +1,12 @@
 kagglehub
 numpy
+scipy
 pillow
 matplotlib
-scikit - learn
+scikit-learn
+scikit-image
+opencv-python-headless
+joblib
+torch
+torchvision
 ipykernel
